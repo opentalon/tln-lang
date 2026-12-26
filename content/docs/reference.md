@@ -1,7 +1,7 @@
 ---
 title: "Language Reference"
 weight: 2
-description: "Core blocks, values, operators, selectors, templates, and priorities."
+description: "Core blocks, values, operators, selectors, typed attributes, templates, and priorities."
 ---
 
 Facts are loaded from external systems (see [the mental model](/docs/getting-started/#the-mental-model));
@@ -38,6 +38,34 @@ for records where type == "product"
   and status == "active"
   and is "high_value"          // reference a define
 ```
+
+## Typed attributes
+
+Attributes are untyped by default. Declare one to have the compiler, the test runner, and
+`Session.Assert` check every use of it:
+
+```tln
+attribute "recovery.pct" number where self >= 0 and self <= 100
+attribute "sleep.hours"  number where self >= 0 and self <= 24
+attribute "day.type"     one_of ["quality", "steady", "eased", "recovery", "rest"]
+attribute "checkin.sick" bool
+attribute "next_review"  date
+```
+
+The types are `number`, `string`, `bool`, `date`, and `one_of [ … ]`. A `where` clause over `self`
+narrows a number, string, or date. A condition that can never hold is a compile error:
+
+```text
+in "X": `attr "recovery.pct" > 150` can never be true: attribute "recovery.pct" is declared
+  number where self >= 0 and self <= 100, so "recovery.pct" is between 0 and 100
+in "Y": `attr "day.type" == "recvery"` can never be true: attribute "day.type" is declared
+  one_of ["quality", "steady", "eased", "recovery", "rest"]: string "recvery" is not one of its values
+```
+
+The same declaration fails a `.tln.test` whose `given` facts break it, and makes
+`Session.Assert` reject a bad fact with a `*tln.FactTypeError` before anything is written.
+Facts a host loads straight into its own store are not checked. Undeclared attributes behave
+exactly as before.
 
 ## Core blocks
 
