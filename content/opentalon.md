@@ -20,6 +20,10 @@ handles knowledge and inference**. Two ways Tln shows up:
 - **Domain experts write Tln rules and workflows.** The gates, policies, and review steps that
   govern a decision are authored once by the people who own them, and the runtime enforces them
   deterministically — the same rules you've seen throughout these docs.
+- **The LLM can explain a decision, never make one.** Mark the model's server
+  [`untrusted`](/docs/reference/#untrusted--the-llm-talks-it-cant-decide) and the compiler rejects
+  any rule, trigger, or ML block whose conditions read what the model wrote. Its text can still
+  reach the user through `reason`, `label`, and `do` arguments.
 
 So a request flows: **user → core/LLM (intent) → Tln (facts, rules, decision) → plugins (act)**,
 with people reserved for the rare case that genuinely needs them.
