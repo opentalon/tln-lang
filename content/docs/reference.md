@@ -98,6 +98,42 @@ combine "Reorder picks" {
 `combine` runs real multi-objective optimization (Pareto / genetic / ant-colony / ILP backends);
 add more `minimize` / `maximize` objectives and `subject_to` constraints as needed.
 
+### `untrusted` — the LLM talks, it can't decide
+
+Declare a tool server untrusted and the compiler proves no decision ever rests on its output:
+
+```tln
+untrusted "llm"
+
+enrich "Explain" {
+  for records where type == "day"
+  stale_after 12 hours
+  tool "llm" "explain" { day_type attr "day.type" }
+  update attr "day.explanation" from result.text
+}
+
+rule "Show the explanation" {
+  for records where type == "day" and attr "day.type" == "rest"
+  do show_note "day" attr "day.explanation"     // ok: display
+}
+
+rule "Bad" {
+  for records where type == "day" and attr "day.explanation" contains "rest"
+  do set_day_type "day" "rest"
+}
+```
+
+```text
+error: rule "Bad" reads day.explanation, written from untrusted server "llm"
+  hint: taint: day.explanation ← enrich "Explain" (tool "llm")
+```
+
+Every attribute an `enrich` writes from an untrusted server is tainted, and so is anything an
+`enrich` derives from tainted input. Reading it in a **condition** — a rule or detect selector, an
+`on change` trigger, ML `features` / `trained_on` / `label_attr`, a constraint, also through a
+`define` — is a compile error. Reading it for **display** — `reason`, `label`, `suggest`, `do`
+arguments — is allowed.
+
 ## Templates
 
 `label`, `reason`, and `suggest` strings interpolate `{…}`:
