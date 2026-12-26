@@ -1,6 +1,6 @@
 ---
 title: "Tln DB"
-description: "tln-db — the Go-native embedded fact store and query engine behind Tln's FactStore interface."
+description: "tln-db — the Go-native embedded fact store behind Tln's FactStore interface — plus tln-datalevin and tln-pg (your Postgres, your tables as sources)."
 ---
 
 [`tln-db`](https://github.com/opentalon/tln-db) is the **Go-native embedded fact store and query
@@ -62,7 +62,7 @@ exact where it must be.
 
 `tln-db` ships a **conformance suite** that any `FactStore` backend runs against, so alternatives
 drop in without language-level changes. Core itself ships only the built-in **in-memory** store
-(tests / REPL); every other backend is a store plugin. The other one today is
+(tests / REPL); every other backend is a store plugin. One option is
 **[`tln-datalevin`](https://github.com/opentalon/tln-datalevin)** — the HTTP client for the JVM
 [`datalevin-server`](https://github.com/opentalon/datalevin-server) (Clojure Datalog), a sidecar like tln-db but a different transport. It's selected
 the same Active-Record way:
@@ -73,6 +73,36 @@ plugin "datalevin" "v0.1.0" store
 # config/store.tln
 store datalevin { url env "DATALEVIN_URL" }   # e.g. http://localhost:8898
 ```
+
+## Already on Postgres? `tln-pg`
+
+**[`tln-pg`](https://github.com/opentalon/tln-pg)** keeps facts in the Postgres you already run, so
+there's no new database to operate:
+
+```tln
+# mod.tln
+plugin "pg" "v0.1.0" store
+# config/store.tln
+store pg {
+  dsn      env "TLN_PG_DSN"
+  tenant   "athlete-17"          # every read and write is scoped to it
+  migrate  "true"                # creates tln.facts / tln.decisions
+  view.day "public.tln_days"     # your table or view, read in place
+}
+```
+
+- **Your tables as sources, read-only.** Map a table or view to a record type. `id` is the record,
+  `tenant` scopes it, and every other column is an attribute. Rules read it in place, with
+  conditions running against the real columns, and nothing is copied.
+- **An append-only fact log.** Everything Tln writes lands in `tln.facts` as a new timestamped row,
+  so `enrich` staleness and `was … ago` run against the full history.
+- **A decision log.** `tln.decisions` records every verdict and action, so "why did my plan change?"
+  is a SQL query.
+- **Tenants and erasure.** Every query is tenant-scoped, which also makes `learned_threshold`
+  personal. Erasing a tenant is one purge. A view without a `tenant` column is refused unless it is
+  marked `shared`.
+- **Tested against real Postgres.** Thousands of seeded random queries must return exactly what the
+  in-memory store returns, and CI runs them on Postgres 15–18.
 
 Timestamps are clock-injectable for **deterministic** tests, and a mutation event stream
 (assert / change / retract) makes changes auditable — the same determinism-and-explainability story

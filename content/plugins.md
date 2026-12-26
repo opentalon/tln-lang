@@ -1,6 +1,6 @@
 ---
 title: "Plugins"
-description: "Tln's core is transport-free — every edge is a plugin: tools (tln-mcp), I/O (tln-io), storage (tln-db), solver (tln-asp), and a Prolog runtime (tln-prolog)."
+description: "Tln's core is transport-free — every edge is a plugin: tools (tln-mcp), I/O (tln-io), storage (tln-db, tln-pg), solver (tln-asp), and a Prolog runtime (tln-prolog)."
 ---
 
 Tln's language core is a **pure language + planner**: it decides *which* facts to read, *which*
@@ -117,10 +117,15 @@ store db { target env "TLNDB_ADDR" }   # e.g. unix:///tmp/tlndb.sock
 ```
 
 Core ships only the built-in **in-memory** store (tests / REPL); every other backend is a store
-plugin. Two ship today: `tln-db` (Go, gRPC) and
-**[`tln-datalevin`](https://github.com/opentalon/tln-datalevin)** — the HTTP client for the JVM
-[`datalevin-server`](https://github.com/opentalon/datalevin-server) (Clojure Datalog) — the same `store` plugin shape, a different transport. Either
-is selected the same way (`plugin "datalevin" "v0.1.0" store` + `store datalevin { url env "DATALEVIN_URL" }`).
+plugin. Three ship today:
+- `tln-db` (Go, gRPC).
+- **[`tln-datalevin`](https://github.com/opentalon/tln-datalevin)**, the HTTP client for the JVM
+  [`datalevin-server`](https://github.com/opentalon/datalevin-server) (Clojure Datalog).
+- **[`tln-pg`](https://github.com/opentalon/tln-pg)**, which keeps facts in your Postgres and reads
+  your tables and views in place (`plugin "pg" "v0.1.0" store` + `store pg { dsn env "TLN_PG_DSN" }`).
+
+All three have the same `store` plugin shape and are selected the same way, for example
+`plugin "datalevin" "v0.1.0" store` + `store datalevin { url env "DATALEVIN_URL" }`.
 Details on the **[DB](/db/)** page.
 
 ## Solver — `tln-asp`
@@ -172,7 +177,7 @@ into any FactStore.
                  └──────┬─────────┬─────────┬─┘
                         │ SPI     │ SPI     │ SPI
                    FactStore    ToolResolver    Solver
-                     tln-db   tln-mcp · tln-io  tln-asp
+              tln-db · tln-pg   tln-mcp · tln-io  tln-asp
 ```
 
 ## Two ways to run — standalone or hosted
