@@ -122,7 +122,7 @@ plugin. Three ship today:
 - **[`tln-datalevin`](https://github.com/opentalon/tln-datalevin)**, the HTTP client for the JVM
   [`datalevin-server`](https://github.com/opentalon/datalevin-server) (Clojure Datalog).
 - **[`tln-pg`](https://github.com/opentalon/tln-pg)**, which keeps facts in your Postgres and reads
-  your tables and views in place (`plugin "pg" "v0.1.0" store` + `store pg { dsn env "TLN_PG_DSN" }`).
+  your tables and views in place (`plugin "pg" "v0.2.0" store` + `store pg { dsn env "TLN_PG_DSN" }`).
 
 All three have the same `store` plugin shape and are selected the same way, for example
 `plugin "datalevin" "v0.1.0" store` + `store datalevin { url env "DATALEVIN_URL" }`.

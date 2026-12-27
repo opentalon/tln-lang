@@ -81,15 +81,19 @@ there's no new database to operate:
 
 ```tln
 # mod.tln
-plugin "pg" "v0.1.0" store
+plugin "pg" "v0.2.0" store
 # config/store.tln
 store pg {
-  dsn      env "TLN_PG_DSN"
-  tenant   "athlete-17"          # every read and write is scoped to it
-  migrate  "true"                # creates tln.facts / tln.decisions
-  view.day "public.tln_days"     # your table or view, read in place
+  dsn         env "TLN_PG_DSN"
+  tenant_from "athlete_id"       # each run's tenant comes from context.athlete_id
+  migrate     "true"             # creates tln.facts / tln.decisions
+  view.day    "public.tln_days"  # your table or view, read in place
 }
 ```
+
+One store serves every user. The app passes `athlete_id` when it starts a run, and every read and
+write in that run is scoped to that athlete. A run without it is refused, never widened to all
+tenants. A fixed `tenant "acme"` still works for single-customer deployments.
 
 - **Your tables as sources, read-only.** Map a table or view to a record type. `id` is the record,
   `tenant` scopes it, and every other column is an attribute. Rules read it in place, with
