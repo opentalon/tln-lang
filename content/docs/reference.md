@@ -62,10 +62,17 @@ in "Y": `attr "day.type" == "recvery"` can never be true: attribute "day.type" i
   one_of ["quality", "steady", "eased", "recovery", "rest"]: string "recvery" is not one of its values
 ```
 
+The check reads `attr "day.type"` and the bare `day.type` form alike, in every condition: block
+selectors, `having`, `calculate … where`, `remediate` `if` / `while`, workflow step `when`
+guards, constraints, and state machines. A declaration may also sit in a `module`
+(`export attribute …`); attribute names are global, so it types that attribute everywhere. A
+refinement that reads the clock (`where self <= today + 30 days`) is only checked when the
+program runs, since its answer depends on the day.
+
 The same declaration fails a `.tln.test` whose `given` facts break it, and makes
-`Session.Assert` reject a bad fact with a `*tln.FactTypeError` before anything is written.
-Facts a host loads straight into its own store are not checked. Undeclared attributes behave
-exactly as before.
+`Session.Assert` reject a bad fact with a `*tln.FactTypeError` before anything is written. The
+error lists each rejected fact with its record, attribute, value, and reason. Facts a host loads
+straight into its own store are not checked. Undeclared attributes behave exactly as before.
 
 ## Core blocks
 
